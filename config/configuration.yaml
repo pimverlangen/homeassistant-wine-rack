@@ -1,4 +1,19 @@
-default_config:
+assist_pipeline:
+cloud:
+conversation:
+energy:
+file:
+go2rtc:
+history:
+homeassistant_alerts:
+logbook:
+media_source:
+mobile_app:
+my:
+stream:
+sun:
+usage_prediction:
+webhook:
 
 homeassistant:
   debug: true
