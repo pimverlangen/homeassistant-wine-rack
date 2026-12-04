@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+set -e
+
+cd "$(dirname "$0")/.."
+
+port=8123
+while lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null 2>&1; do
+    port=$((port + 1))
+done
+export WINE_RACK_PORT="${port}"
+echo "Starting Home Assistant on http://localhost:${port}"
+
+export PYTHONPATH="${PYTHONPATH}:${PWD}"
+
+uv run hass --config "${PWD}/config" --debug

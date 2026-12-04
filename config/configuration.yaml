@@ -1,0 +1,12 @@
+default_config:
+
+homeassistant:
+  debug: true
+
+http:
+  server_port: !env_var WINE_RACK_PORT 8123
+
+logger:
+  default: info
+  logs:
+    custom_components.wine_rack: debug

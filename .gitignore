@@ -1,0 +1,14 @@
+__pycache__
+.pytest*
+*.egg-info
+*/build/*
+*/dist/*
+.venv
+
+.coverage
+.vscode
+coverage.xml
+.ruff_cache
+
+config/*
+!config/configuration.yaml
