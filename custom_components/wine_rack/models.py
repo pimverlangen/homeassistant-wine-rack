@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import TYPE_CHECKING, Any, TypedDict
 
 import probatio
@@ -54,6 +55,14 @@ def today_isoformat() -> str:
     return dt_util.now().date().isoformat()
 
 
+def whole_number(value: Any) -> int:
+    """Accept an int, but not a bool, which Python counts as an int."""
+    if not isinstance(value, int) or isinstance(value, bool):
+        msg = "expected a whole number"
+        raise probatio.Invalid(msg)
+    return value
+
+
 def not_after_next_year(vintage: int) -> int:
     """Reject a vintage later than next year."""
     if vintage > dt_util.now().year + 1:
@@ -62,21 +71,23 @@ def not_after_next_year(vintage: int) -> int:
     return vintage
 
 
+ISO_DATE = probatio.All(probatio.AsDate(), date.isoformat)
+
 BOTTLE_FIELDS = {
     "name": probatio.All(str, probatio.Strip, probatio.Length(min=1)),
     "producer": probatio.Maybe(str),
     "vintage": probatio.Maybe(
-        probatio.All(int, probatio.Range(min=1800), not_after_next_year)
+        probatio.All(whole_number, probatio.Range(min=1800), not_after_next_year)
     ),
     "type": probatio.Maybe(probatio.In(WINE_TYPES)),
     "region": probatio.Maybe(str),
     "notes": probatio.Maybe(str),
     "photo_id": probatio.Maybe(probatio.All(str, probatio.Match(PHOTO_ID_PATTERN))),
-    "added_at": probatio.Date(),
+    "added_at": ISO_DATE,
 }
 HISTORY_FIELDS = {
-    "removed_at": probatio.Date(),
-    "rating": probatio.Maybe(probatio.All(int, probatio.Range(min=1, max=5))),
+    "removed_at": ISO_DATE,
+    "rating": probatio.Maybe(probatio.All(whole_number, probatio.Range(min=1, max=5))),
     "tasting_note": probatio.Maybe(str),
 }
 

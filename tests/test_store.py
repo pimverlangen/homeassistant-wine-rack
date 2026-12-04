@@ -99,12 +99,26 @@ async def test_vintage_bounds(
 
 
 async def test_rating_bounds(store: WineRackStore) -> None:
-    """A rating is 1 to 5."""
+    """A rating is a whole number from 1 to 5."""
     store.async_add_bottle("C4", {"name": "Rioja Reserva"})
 
-    for rating in (0, 6):
+    for rating in (0, 6, True):
         with pytest.raises(InvalidField):
             store.async_remove_bottle("C4", rating, None)
+
+
+async def test_dates_must_be_iso_dates(store: WineRackStore) -> None:
+    """Added and removed dates are YYYY-MM-DD, so history sorts by date."""
+    for added_at in ("2026-1-5", "5 January 2026", 20260105):
+        with pytest.raises(InvalidField):
+            store.async_add_bottle("C4", {"name": "Rioja", "added_at": added_at})
+
+    store.async_add_bottle("C4", {"name": "Rioja", "added_at": "2026-01-05"})
+    entry = store.async_remove_bottle("C4", None, None)
+
+    with pytest.raises(InvalidField):
+        store.async_update_history_entry(entry["id"], {"removed_at": "2026-9-1"})
+    assert store.as_dict()["history"] == [entry]
 
 
 async def test_remove_moves_to_history(
