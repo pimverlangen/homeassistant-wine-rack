@@ -2,9 +2,18 @@ import type { HomeAssistant } from "custom-card-helpers";
 import { LitElement, css, html, nothing } from "lit";
 import { property } from "lit/decorators.js";
 
-import { TYPE_COLORS, type Bottle } from "./api";
+import type { Bottle, WineType } from "./api";
 import { LEFT_COLUMNS, RIGHT_COLUMNS, ROWS, slotId } from "./layout";
 import { photoThumb } from "./photo-urls";
+
+const TYPE_COLORS: Record<WineType, string> = {
+  red: "--red-color",
+  white: "--amber-color",
+  rose: "--pink-color",
+  sparkling: "--yellow-color",
+  dessert: "--orange-color",
+  other: "--grey-color",
+};
 
 const ROW_NUMBERS = Array.from({ length: ROWS }, (_, index) => index + 1);
 
@@ -45,10 +54,10 @@ export class WineRackGrid extends LitElement {
   }
 
   private renderBottle(bottle: Bottle) {
-    if (bottle.photo_id) {
-      return photoThumb(this.hass, bottle.photo_id);
-    }
-    return html`<span class="dot" style="background: var(${TYPE_COLORS[bottle.type ?? "other"]})"></span>`;
+    return html`
+      <span class="dot" style="background: var(${TYPE_COLORS[bottle.type ?? "other"]})"></span>
+      ${bottle.photo_id ? photoThumb(this.hass, bottle.photo_id) : nothing}
+    `;
   }
 
   static styles = css`
@@ -58,6 +67,7 @@ export class WineRackGrid extends LitElement {
       gap: 3px;
     }
     .slot {
+      position: relative;
       aspect-ratio: 1;
       padding: 0;
       display: flex;
@@ -74,6 +84,8 @@ export class WineRackGrid extends LitElement {
       background: var(--secondary-background-color);
     }
     img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;

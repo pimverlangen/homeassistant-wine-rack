@@ -11,15 +11,6 @@ export const WINE_TYPE_LABELS: Record<WineType, string> = {
   other: "Other",
 };
 
-export const TYPE_COLORS: Record<WineType, string> = {
-  red: "--red-color",
-  white: "--amber-color",
-  rose: "--pink-color",
-  sparkling: "--yellow-color",
-  dessert: "--orange-color",
-  other: "--grey-color",
-};
-
 export interface Bottle {
   id: string;
   name: string;
@@ -47,14 +38,6 @@ export interface RackState {
 export type BottleFields = Partial<Omit<Bottle, "id">>;
 export type HistoryEntryFields = Partial<Omit<HistoryEntry, "id" | "slot">>;
 export type LabelFields = Pick<Bottle, "name" | "producer" | "vintage" | "type" | "region">;
-
-export function matchesSearch(bottle: Bottle, query: string): boolean {
-  const search = query.trim().toLowerCase();
-  return (
-    bottle.name.toLowerCase().includes(search) ||
-    (bottle.producer?.toLowerCase().includes(search) ?? false)
-  );
-}
 
 export interface WineRackError {
   code: string;

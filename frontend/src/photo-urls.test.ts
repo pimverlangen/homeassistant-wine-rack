@@ -1,9 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HomeAssistant } from "custom-card-helpers";
-import { getPhotoUrl } from "./photo-urls";
+import { nothing } from "lit";
+
+import { getPhotoSrc, getPhotoUrl } from "./photo-urls";
 
 const MINUTE = 60 * 1000;
+
+function failingHass(): { hass: HomeAssistant; callWS: ReturnType<typeof vi.fn> } {
+  const callWS = vi.fn(async () => {
+    throw new Error("signing refused");
+  });
+  return { hass: { callWS } as unknown as HomeAssistant, callWS };
+}
 
 function fakeHass(): { hass: HomeAssistant; callWS: ReturnType<typeof vi.fn> } {
   let signed = 0;
@@ -56,6 +65,23 @@ describe("getPhotoUrl", () => {
     const second = await getPhotoUrl(hass, "cccc", "full");
 
     expect(second).not.toBe(first);
+    expect(callWS).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("getPhotoSrc", () => {
+  it("returns the same promise while the url is cached, so the img src stays put", () => {
+    const { hass } = fakeHass();
+
+    expect(getPhotoSrc(hass, "dddd", "thumb")).toBe(getPhotoSrc(hass, "dddd", "thumb"));
+  });
+
+  it("resolves to nothing when signing fails, and signs again on the next call", async () => {
+    const { hass, callWS } = failingHass();
+
+    await expect(getPhotoSrc(hass, "eeee", "thumb")).resolves.toBe(nothing);
+    await expect(getPhotoSrc(hass, "eeee", "thumb")).resolves.toBe(nothing);
+
     expect(callWS).toHaveBeenCalledTimes(2);
   });
 });

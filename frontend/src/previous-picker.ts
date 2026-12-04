@@ -2,13 +2,21 @@ import type { HomeAssistant } from "custom-card-helpers";
 import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { matchesSearch, type Bottle, type LabelFields, type RackState } from "./api";
+import type { Bottle, LabelFields, RackState } from "./api";
 import { photoThumb } from "./photo-urls";
 import { buttonStyles, fieldStyles } from "./styles";
 
 const SHOWN_MATCHES = 30;
 
 export type PreviousBottle = LabelFields & Pick<Bottle, "photo_id">;
+
+function matchesSearch(bottle: Bottle, query: string): boolean {
+  const search = query.trim().toLowerCase();
+  return (
+    bottle.name.toLowerCase().includes(search) ||
+    (bottle.producer?.toLowerCase().includes(search) ?? false)
+  );
+}
 
 export function filterPrevious(state: RackState, query: string): PreviousBottle[] {
   const dated = [
