@@ -3,8 +3,11 @@ import { LitElement, css, html } from "lit";
 import { state } from "lit/decorators.js";
 
 import type { RackState } from "./api";
+import { WineRackBottleForm } from "./bottle-form";
+import { WineRackPreviousPicker } from "./previous-picker";
 import { WineRackGrid } from "./rack-grid";
 import { RackSubscription } from "./rack-subscription";
+import { WineRackSlotDialog } from "./slot-dialog";
 
 const CARD_VERSION = new URL(import.meta.url).searchParams.get("v") ?? "unknown";
 
@@ -16,10 +19,14 @@ console.info(
 
 type Tab = "rack" | "history";
 
+const NOTICE_MS = 5000;
+
 export class WineRackCard extends LitElement {
   @state() private rackState?: RackState;
   @state() private tab: Tab = "rack";
   @state() private notLoaded = false;
+  @state() private dialogSlot?: string;
+  @state() private notice = "";
 
   private currentHass?: HomeAssistant;
   private readonly subscription = new RackSubscription(
@@ -95,7 +102,36 @@ export class WineRackCard extends LitElement {
     if (!this.rackState) {
       return html`<p class="message">Loading…</p>`;
     }
-    return html`<wine-rack-grid .hass=${this.hass} .bottles=${this.rackState.bottles}></wine-rack-grid>`;
+    return html`
+      ${this.notice ? html`<p class="notice" role="status">${this.notice}</p>` : ""}
+      <wine-rack-grid
+        .hass=${this.hass}
+        .bottles=${this.rackState.bottles}
+        @slot-selected=${(event: CustomEvent<{ slot: string }>) => this.openSlot(event.detail.slot)}
+      ></wine-rack-grid>
+      ${this.dialogSlot
+        ? html`<wine-rack-slot-dialog
+            .hass=${this.hass}
+            .slot=${this.dialogSlot}
+            .rackState=${this.rackState}
+            @dialog-closed=${(event: CustomEvent<{ message: string }>) => this.closeSlot(event.detail.message)}
+          ></wine-rack-slot-dialog>`
+        : ""}
+    `;
+  }
+
+  private openSlot(slot: string): void {
+    if (!this.rackState?.bottles[slot]) {
+      this.dialogSlot = slot;
+    }
+  }
+
+  private closeSlot(message: string): void {
+    this.dialogSlot = undefined;
+    this.notice = message;
+    if (message) {
+      setTimeout(() => (this.notice = ""), NOTICE_MS);
+    }
   }
 
   static styles = css`
@@ -129,6 +165,11 @@ export class WineRackCard extends LitElement {
       color: var(--secondary-text-color);
       text-align: center;
     }
+    .notice {
+      margin: 0 0 8px;
+      color: var(--error-color);
+      text-align: center;
+    }
   `;
 }
 
@@ -136,6 +177,9 @@ export class WineRackCard extends LitElement {
 // this module can run first; elements defined in the replaced registry stay unknown to Lovelace.
 customElements.whenDefined("home-assistant").then(() => {
   customElements.define("wine-rack-grid", WineRackGrid);
+  customElements.define("wine-rack-bottle-form", WineRackBottleForm);
+  customElements.define("wine-rack-previous-picker", WineRackPreviousPicker);
+  customElements.define("wine-rack-slot-dialog", WineRackSlotDialog);
   customElements.define("wine-rack-card", WineRackCard);
 });
 

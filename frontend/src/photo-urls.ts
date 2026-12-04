@@ -1,4 +1,6 @@
 import type { HomeAssistant } from "custom-card-helpers";
+import { html, nothing } from "lit";
+import { until } from "lit/directives/until.js";
 
 const SIGNED_URL_SECONDS = 3600;
 const SIGN_AGAIN_BEFORE_EXPIRY_MS = 5 * 60 * 1000;
@@ -22,4 +24,8 @@ export function getPhotoUrl(
   signedUrls.set(path, { url, expiresAt: Date.now() + SIGNED_URL_SECONDS * 1000 });
   url.catch(() => signedUrls.delete(path));
   return url;
+}
+
+export function photoThumb(hass: HomeAssistant, photoId: string, alt = "") {
+  return html`<img src=${until(getPhotoUrl(hass, photoId, "thumb"), nothing)} alt=${alt} />`;
 }
