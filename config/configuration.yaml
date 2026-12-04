@@ -1,0 +1,24 @@
+assist_pipeline:
+cloud:
+conversation:
+energy:
+file:
+go2rtc:
+history:
+homeassistant_alerts:
+logbook:
+media_source:
+mobile_app:
+my:
+stream:
+sun:
+usage_prediction:
+webhook:
+
+homeassistant:
+  debug: true
+
+logger:
+  default: info
+  logs:
+    custom_components.wine_rack: debug

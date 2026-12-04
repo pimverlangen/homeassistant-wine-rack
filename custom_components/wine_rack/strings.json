@@ -1,0 +1,15 @@
+{
+  "config": {
+    "step": {},
+    "abort": {
+      "single_instance_allowed": "Only one wine rack can be set up."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "bottles": {
+        "name": "Bottles"
+      }
+    }
+  }
+}

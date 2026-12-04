@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+set -e
+
+cd "$(dirname "$0")/.."
+
+port=8123
+while lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null 2>&1; do
+    port=$((port + 1))
+done
+
+# Home Assistant reads SETUP_PORT only until it has stored its HTTP config; after that the stored port wins.
+export SETUP_PORT="${port}"
+http_store="${PWD}/config/.storage/http"
+if [[ -f "${http_store}" ]]; then
+    jq --argjson port "${port}" '.data.stable.server_port = $port | .data.pending = null' "${http_store}" > "${http_store}.tmp"
+    mv "${http_store}.tmp" "${http_store}"
+fi
+echo "Starting Home Assistant on http://localhost:${port}"
+
+export PYTHONPATH="${PYTHONPATH}:${PWD}"
+
+uv run hass --config "${PWD}/config" --debug
