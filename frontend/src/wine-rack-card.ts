@@ -1,21 +1,25 @@
+import type { HomeAssistant } from "custom-card-helpers";
 import { LitElement, css, html } from "lit";
+import { state } from "lit/decorators.js";
 
-import type { HomeAssistant, RackState } from "./api";
+import type { RackState } from "./api";
 import { WineRackGrid } from "./rack-grid";
 import { RackSubscription } from "./rack-subscription";
+
+const CARD_VERSION = new URL(import.meta.url).searchParams.get("v") ?? "unknown";
+
+console.info(
+  `%c  WINE-RACK-CARD \n%c  Version ${CARD_VERSION}    `,
+  "color: orange; font-weight: bold; background: black",
+  "color: white; font-weight: bold; background: dimgray",
+);
 
 type Tab = "rack" | "history";
 
 export class WineRackCard extends LitElement {
-  static properties = {
-    rackState: { state: true },
-    tab: { state: true },
-    notLoaded: { state: true },
-  };
-
-  rackState?: RackState;
-  tab: Tab = "rack";
-  notLoaded = false;
+  @state() private rackState?: RackState;
+  @state() private tab: Tab = "rack";
+  @state() private notLoaded = false;
 
   private currentHass?: HomeAssistant;
   private readonly subscription = new RackSubscription(

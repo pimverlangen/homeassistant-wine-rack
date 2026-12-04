@@ -1,4 +1,4 @@
-import type { HomeAssistant } from "./api";
+import type { HomeAssistant } from "custom-card-helpers";
 
 const SIGNED_URL_SECONDS = 3600;
 const SIGN_AGAIN_BEFORE_EXPIRY_MS = 5 * 60 * 1000;

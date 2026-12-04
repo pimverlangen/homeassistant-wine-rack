@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { uploadPhoto, type HomeAssistant } from "./api";
+import type { HomeAssistant } from "custom-card-helpers";
+
+import { uploadPhoto } from "./api";
 
 function hassAnswering(response: Response): HomeAssistant {
   return { fetchWithAuth: async () => response } as unknown as HomeAssistant;

@@ -1,7 +1,9 @@
+import type { HomeAssistant } from "custom-card-helpers";
 import { LitElement, css, html, nothing } from "lit";
+import { property } from "lit/decorators.js";
 import { until } from "lit/directives/until.js";
 
-import type { Bottle, HomeAssistant, WineType } from "./api";
+import type { Bottle, WineType } from "./api";
 import { LEFT_COLUMNS, RIGHT_COLUMNS, ROWS, slotId } from "./layout";
 import { getPhotoUrl } from "./photo-urls";
 
@@ -17,12 +19,9 @@ const TYPE_COLORS: Record<WineType, string> = {
 const ROW_NUMBERS = Array.from({ length: ROWS }, (_, index) => index + 1);
 
 export class WineRackGrid extends LitElement {
-  static properties = {
-    bottles: { attribute: false },
-  };
-
   hass!: HomeAssistant;
-  bottles: Record<string, Bottle> = {};
+
+  @property({ attribute: false }) bottles: Record<string, Bottle> = {};
 
   private selectSlot(slot: string): void {
     this.dispatchEvent(new CustomEvent("slot-selected", { detail: { slot }, bubbles: true, composed: true }));

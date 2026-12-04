@@ -1,4 +1,6 @@
-import { subscribeRack, type HomeAssistant, type RackState, type WineRackError } from "./api";
+import type { HomeAssistant } from "custom-card-helpers";
+
+import { subscribeRack, type RackState, type WineRackError } from "./api";
 
 const RETRY_MS = 5000;
 const RACK_NOT_READY_CODES = ["not_loaded", "unknown_command"];

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { HomeAssistant, RackState } from "./api";
+import type { HomeAssistant } from "custom-card-helpers";
+
+import type { RackState } from "./api";
 import { RackSubscription } from "./rack-subscription";
 
 const RACK: RackState = { bottles: {}, history: [] };

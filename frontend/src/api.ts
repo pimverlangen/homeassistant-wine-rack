@@ -1,16 +1,4 @@
-export interface HomeAssistant {
-  connection: {
-    subscribeMessage<Result>(
-      callback: (result: Result) => void,
-      message: { type: string },
-      options: { resubscribe: boolean },
-    ): Promise<() => Promise<void>>;
-    addEventListener(event: "ready", listener: () => void): void;
-    removeEventListener(event: "ready", listener: () => void): void;
-  };
-  callWS<Result>(message: { type: string; [field: string]: unknown }): Promise<Result>;
-  fetchWithAuth(path: string, init?: RequestInit): Promise<Response>;
-}
+import type { HomeAssistant } from "custom-card-helpers";
 
 export type WineType = "red" | "white" | "rose" | "sparkling" | "dessert" | "other";
 

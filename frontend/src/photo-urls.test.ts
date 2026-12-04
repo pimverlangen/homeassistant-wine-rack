@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { HomeAssistant } from "./api";
+import type { HomeAssistant } from "custom-card-helpers";
 import { getPhotoUrl } from "./photo-urls";
 
 const MINUTE = 60 * 1000;
