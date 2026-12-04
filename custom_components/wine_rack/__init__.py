@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
     from .models import WineRackConfigEntry
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+PLATFORMS = [Platform.SENSOR]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -43,10 +45,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: WineRackConfigEntry) -> 
 
     entry.async_on_unload(store.async_add_listener(announce_rack_change))
     announce_rack_change()
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: WineRackConfigEntry) -> bool:
-    """Unload the wine rack config entry."""
-    await entry.runtime_data.store.async_save()
-    return True
+    """Unload the wine rack config entry, saving changes the save delay holds back."""
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unload_ok:
+        await entry.runtime_data.store.async_save()
+    return unload_ok
