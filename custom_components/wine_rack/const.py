@@ -17,6 +17,8 @@ WINE_TYPES: tuple[str, ...] = ("red", "white", "rose", "sparkling", "dessert", "
 
 PHOTO_ID_PATTERN = r"^[0-9a-f]{32}\Z"
 
+SIGNAL_RACK_CHANGED = f"{DOMAIN}_rack_changed"
+
 STORAGE_KEY = DOMAIN
 STORAGE_VERSION = 1
 SAVE_DELAY = 10

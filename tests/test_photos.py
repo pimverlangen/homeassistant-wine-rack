@@ -23,8 +23,9 @@ from custom_components.wine_rack.photos import (
     async_delete_photo_if_unreferenced,
     photo_folder,
     photo_paths,
-    write_photo,
 )
+
+from . import write_photo_files
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -44,13 +45,9 @@ EXIF_ROTATE_90_CLOCKWISE = 6
 
 
 @pytest.fixture
-async def store(hass: HomeAssistant, tmp_path: Path) -> WineRackStore:
-    """Set up the wine rack with an empty media folder; return its store."""
-    hass.config.media_dirs = {"local": str(tmp_path)}
-    entry = MockConfigEntry(domain=DOMAIN, title="Wine rack")
-    entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(entry.entry_id)
-    return entry.runtime_data.store
+def store(setup_wine_rack: MockConfigEntry) -> WineRackStore:
+    """Return the store of the wine rack set up with an empty media folder."""
+    return setup_wine_rack.runtime_data.store
 
 
 def jpeg_bytes(width: int, height: int, exif: Image.Exif | None = None) -> bytes:
@@ -60,13 +57,6 @@ def jpeg_bytes(width: int, height: int, exif: Image.Exif | None = None) -> bytes
         buffer, "JPEG", exif=exif or Image.Exif()
     )
     return buffer.getvalue()
-
-
-def write_photo_files(hass: HomeAssistant, photo_id: str) -> tuple[Path, Path]:
-    """Create the full and thumb files of a photo and return their paths."""
-    full_path, thumb_path = photo_paths(hass, photo_id)
-    write_photo(Image.new("RGB", (10, 10)), full_path, thumb_path)
-    return full_path, thumb_path
 
 
 def make_older_than_cleanup_age(*paths: Path) -> None:

@@ -72,6 +72,7 @@ def not_after_next_year(vintage: int) -> int:
 
 
 ISO_DATE = probatio.All(probatio.AsDate(), date.isoformat)
+PHOTO_ID = probatio.All(str, probatio.Match(PHOTO_ID_PATTERN))
 
 BOTTLE_FIELDS = {
     "name": probatio.All(str, probatio.Strip, probatio.Length(min=1)),
@@ -82,7 +83,7 @@ BOTTLE_FIELDS = {
     "type": probatio.Maybe(probatio.In(WINE_TYPES)),
     "region": probatio.Maybe(str),
     "notes": probatio.Maybe(str),
-    "photo_id": probatio.Maybe(probatio.All(str, probatio.Match(PHOTO_ID_PATTERN))),
+    "photo_id": probatio.Maybe(PHOTO_ID),
     "added_at": ISO_DATE,
 }
 HISTORY_FIELDS = {
