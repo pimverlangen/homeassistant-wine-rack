@@ -11,6 +11,7 @@ from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.wine_rack.const import SLOT_IDS
 from custom_components.wine_rack.store import (
+    BottleChanged,
     EntryNotFound,
     InvalidField,
     InvalidSlot,
@@ -185,6 +186,26 @@ async def test_update_bottle_returns_replaced_photo_id(store: WineRackStore) -> 
     bottle, replaced = store.async_update_bottle("C4", {"photo_id": NEW_PHOTO_ID})
     assert bottle["photo_id"] == NEW_PHOTO_ID
     assert replaced == OLD_PHOTO_ID
+
+
+async def test_update_and_remove_refuse_a_bottle_that_changed(
+    store: WineRackStore,
+) -> None:
+    """With the id of a bottle no longer in the slot, nothing changes."""
+    old = store.async_add_bottle("C4", {"name": "Rioja Reserva"})
+    store.async_remove_bottle("C4", None, None)
+    new = store.async_add_bottle("C4", {"name": "Chablis"})
+
+    with pytest.raises(BottleChanged):
+        store.async_update_bottle("C4", {"notes": "stale edit"}, old["id"])
+    with pytest.raises(BottleChanged):
+        store.async_remove_bottle("C4", 5, None, old["id"])
+
+    assert store.as_dict()["bottles"]["C4"] == new
+    bottle, _ = store.async_update_bottle("C4", {"notes": "fresh"}, new["id"])
+    assert bottle["notes"] == "fresh"
+    entry = store.async_remove_bottle("C4", 4, None, new["id"])
+    assert entry["name"] == "Chablis"
 
 
 async def test_photo_referenced_by_bottle_and_history(store: WineRackStore) -> None:

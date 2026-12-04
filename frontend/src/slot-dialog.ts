@@ -5,6 +5,8 @@ import { property, query, state } from "lit/decorators.js";
 import {
   addBottle,
   readLabel,
+  removeBottle,
+  updateBottle,
   uploadPhoto,
   type Bottle,
   type BottleFields,
@@ -12,15 +14,17 @@ import {
   type RackState,
   type WineRackError,
 } from "./api";
+import { bottleDetails, detailsStyles, tastingFields, tastingStyles } from "./bottle-details";
 import { photoThumb } from "./photo-urls";
 import type { PreviousBottle } from "./previous-picker";
-import { buttonStyles } from "./styles";
+import { buttonStyles, dialogStyles, fieldStyles } from "./styles";
 
 const SLOT_TAKEN_MESSAGE = "This slot was just filled on another device";
+const BOTTLE_CHANGED_MESSAGE = "This bottle was just changed on another device";
 const LABEL_NOT_READ_MESSAGE = "Couldn't read the label, fill it in yourself";
 const PHOTO_NOT_USED_MESSAGE = "This photo could not be used, fill it in yourself";
 
-type Step = "start" | "previous" | "form";
+type Step = "start" | "previous" | "form" | "view" | "remove";
 
 export class WineRackSlotDialog extends LitElement {
   hass!: HomeAssistant;
@@ -36,7 +40,15 @@ export class WineRackSlotDialog extends LitElement {
   @state() private uploading = false;
   @state() private saving = false;
   @state() private problem = "";
+  @state() private rating: number | null = null;
+  @state() private tastingNote = "";
   @query("dialog") private dialog!: HTMLDialogElement;
+
+  protected willUpdate(): void {
+    if (!this.hasUpdated && this.bottle) {
+      this.step = "view";
+    }
+  }
 
   protected firstUpdated(): void {
     this.dialog.showModal();
@@ -76,6 +88,21 @@ export class WineRackSlotDialog extends LitElement {
     await this.readPhoto(this.photoId);
   }
 
+  private async replacePhoto(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) {
+      return;
+    }
+    this.uploading = true;
+    try {
+      this.photoId = await uploadPhoto(this.hass, file);
+    } catch {
+      this.problem = PHOTO_NOT_USED_MESSAGE;
+    } finally {
+      this.uploading = false;
+    }
+  }
+
   private async readPhoto(photoId: string): Promise<void> {
     this.reading = true;
     try {
@@ -93,15 +120,47 @@ export class WineRackSlotDialog extends LitElement {
     this.showForm(details);
   }
 
+  private editBottle(bottle: Bottle): void {
+    const { photo_id: photoId, ...details } = bottle;
+    this.photoId = photoId;
+    this.showForm(details);
+  }
+
   private async save(event: CustomEvent<BottleFields>): Promise<void> {
     this.saving = true;
+    const fields = { ...event.detail, photo_id: this.photoId };
     try {
-      await addBottle(this.hass, this.slot, { ...event.detail, photo_id: this.photoId });
+      if (this.bottle) {
+        await updateBottle(this.hass, this.slot, this.bottle.id, fields);
+      } else {
+        await addBottle(this.hass, this.slot, fields);
+      }
       this.dialog.close();
     } catch (err) {
       const error = err as WineRackError;
       if (error.code === "slot_taken") {
         this.dialog.close(SLOT_TAKEN_MESSAGE);
+        return;
+      }
+      if (error.code === "bottle_changed") {
+        this.dialog.close(BOTTLE_CHANGED_MESSAGE);
+        return;
+      }
+      this.problem = error.message;
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  private async saveRemoval(bottle: Bottle, rating: number | null, tastingNote: string | null): Promise<void> {
+    this.saving = true;
+    try {
+      await removeBottle(this.hass, this.slot, bottle.id, rating, tastingNote);
+      this.dialog.close();
+    } catch (err) {
+      const error = err as WineRackError;
+      if (error.code === "bottle_changed") {
+        this.dialog.close(BOTTLE_CHANGED_MESSAGE);
         return;
       }
       this.problem = error.message;
@@ -127,6 +186,8 @@ export class WineRackSlotDialog extends LitElement {
             ></wine-rack-previous-picker>`
           : nothing}
         ${this.step === "form" ? this.renderForm() : nothing}
+        ${this.step === "view" && this.bottle ? this.renderView(this.bottle) : nothing}
+        ${this.step === "remove" && this.bottle ? this.renderRemove(this.bottle) : nothing}
       </dialog>
     `;
   }
@@ -144,9 +205,62 @@ export class WineRackSlotDialog extends LitElement {
     `;
   }
 
+  private renderView(bottle: Bottle) {
+    return html`
+      <div class="details">${bottleDetails(this.hass, bottle)}</div>
+      <div class="actions">
+        <button class="primary" @click=${() => this.editBottle(bottle)}>Edit</button>
+        <button class="secondary" @click=${() => (this.step = "remove")}>Remove bottle</button>
+      </div>
+    `;
+  }
+
+  private renderRemove(bottle: Bottle) {
+    return html`
+      <p>How was it? Both are optional.</p>
+      ${tastingFields(
+        this.rating,
+        this.tastingNote,
+        (rating) => (this.rating = rating),
+        (tastingNote) => (this.tastingNote = tastingNote),
+      )}
+      <div class="actions">
+        <button class="secondary" ?disabled=${this.saving} @click=${() => this.saveRemoval(bottle, null, null)}>Skip</button>
+        <button
+          class="primary"
+          ?disabled=${this.saving}
+          @click=${() => this.saveRemoval(bottle, this.rating, this.tastingNote.trim() || null)}
+        >
+          Remove bottle
+        </button>
+      </div>
+    `;
+  }
+
+  private renderEditPhoto() {
+    return html`
+      <div class="actions">
+        <label class="action secondary">
+          New photo
+          <input type="file" accept="image/*" capture="environment" @change=${this.replacePhoto} />
+        </label>
+        ${this.photoId
+          ? html`<button
+              class="secondary"
+              ?disabled=${this.reading || this.uploading}
+              @click=${() => this.readPhoto(this.photoId!)}
+            >
+              Read label again
+            </button>`
+          : nothing}
+      </div>
+    `;
+  }
+
   private renderForm() {
     return html`
       ${this.photoId ? photoThumb(this.hass, this.photoId, "Label photo") : nothing}
+      ${this.bottle ? this.renderEditPhoto() : nothing}
       <wine-rack-bottle-form
         .initial=${this.prefill}
         .suggested=${this.suggested}
@@ -158,37 +272,12 @@ export class WineRackSlotDialog extends LitElement {
   }
 
   static styles = [
+    dialogStyles,
     buttonStyles,
+    fieldStyles,
+    detailsStyles,
+    tastingStyles,
     css`
-      dialog {
-        box-sizing: border-box;
-        width: min(calc(100vw - 16px), 480px);
-        max-height: calc(100vh - 32px);
-        padding: 16px;
-        color: var(--primary-text-color);
-        background: var(--card-background-color);
-        border: none;
-        border-radius: 12px;
-      }
-      dialog::backdrop {
-        background: rgb(0 0 0 / 50%);
-      }
-      header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      h2 {
-        margin: 0;
-      }
-      .close {
-        min-width: 44px;
-        font-size: 20px;
-        color: var(--secondary-text-color);
-      }
-      .problem {
-        color: var(--error-color);
-      }
       .starts {
         display: grid;
         gap: 12px;

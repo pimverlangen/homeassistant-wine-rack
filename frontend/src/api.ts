@@ -59,17 +59,29 @@ export function addBottle(hass: HomeAssistant, slot: string, bottle: BottleField
   return hass.callWS({ type: "wine_rack/add_bottle", slot, bottle });
 }
 
-export function updateBottle(hass: HomeAssistant, slot: string, changes: BottleFields): Promise<Bottle> {
-  return hass.callWS({ type: "wine_rack/update_bottle", slot, changes });
+export function updateBottle(
+  hass: HomeAssistant,
+  slot: string,
+  bottleId: string,
+  changes: BottleFields,
+): Promise<Bottle> {
+  return hass.callWS({ type: "wine_rack/update_bottle", slot, bottle_id: bottleId, changes });
 }
 
 export function removeBottle(
   hass: HomeAssistant,
   slot: string,
+  bottleId: string,
   rating: number | null,
   tastingNote: string | null,
 ): Promise<HistoryEntry> {
-  return hass.callWS({ type: "wine_rack/remove_bottle", slot, rating, tasting_note: tastingNote });
+  return hass.callWS({
+    type: "wine_rack/remove_bottle",
+    slot,
+    bottle_id: bottleId,
+    rating,
+    tasting_note: tastingNote,
+  });
 }
 
 export function updateHistoryEntry(

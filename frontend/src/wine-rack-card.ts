@@ -2,8 +2,9 @@ import type { HomeAssistant } from "custom-card-helpers";
 import { LitElement, css, html } from "lit";
 import { state } from "lit/decorators.js";
 
-import type { RackState } from "./api";
+import type { Bottle, RackState } from "./api";
 import { WineRackBottleForm } from "./bottle-form";
+import { WineRackHistory, WineRackHistoryDialog } from "./history-view";
 import { WineRackPreviousPicker } from "./previous-picker";
 import { WineRackGrid } from "./rack-grid";
 import { RackSubscription } from "./rack-subscription";
@@ -26,6 +27,7 @@ export class WineRackCard extends LitElement {
   @state() private tab: Tab = "rack";
   @state() private notLoaded = false;
   @state() private dialogSlot?: string;
+  @state() private dialogBottle: Bottle | null = null;
   @state() private notice = "";
 
   private currentHass?: HomeAssistant;
@@ -82,7 +84,7 @@ export class WineRackCard extends LitElement {
         <div class="tabs" role="tablist">
           ${this.renderTab("rack", "Rack")} ${this.renderTab("history", "History")}
         </div>
-        ${this.tab === "rack" ? this.renderRack() : html`<p class="message">No removed bottles yet.</p>`}
+        ${this.renderBody()}
       </div>
     `;
   }
@@ -95,25 +97,33 @@ export class WineRackCard extends LitElement {
     `;
   }
 
-  private renderRack() {
+  private renderBody() {
     if (this.notLoaded) {
       return html`<p class="message">The wine rack is not set up yet.</p>`;
     }
     if (!this.rackState) {
       return html`<p class="message">Loading…</p>`;
     }
+    if (this.tab === "history") {
+      return html`<wine-rack-history .hass=${this.hass} .history=${this.rackState.history}></wine-rack-history>`;
+    }
+    return this.renderRack(this.rackState);
+  }
+
+  private renderRack(rackState: RackState) {
     return html`
       ${this.notice ? html`<p class="notice" role="status">${this.notice}</p>` : ""}
       <wine-rack-grid
         .hass=${this.hass}
-        .bottles=${this.rackState.bottles}
+        .bottles=${rackState.bottles}
         @slot-selected=${(event: CustomEvent<{ slot: string }>) => this.openSlot(event.detail.slot)}
       ></wine-rack-grid>
       ${this.dialogSlot
         ? html`<wine-rack-slot-dialog
             .hass=${this.hass}
             .slot=${this.dialogSlot}
-            .rackState=${this.rackState}
+            .bottle=${this.dialogBottle}
+            .rackState=${rackState}
             @dialog-closed=${(event: CustomEvent<{ message: string }>) => this.closeSlot(event.detail.message)}
           ></wine-rack-slot-dialog>`
         : ""}
@@ -121,9 +131,8 @@ export class WineRackCard extends LitElement {
   }
 
   private openSlot(slot: string): void {
-    if (!this.rackState?.bottles[slot]) {
-      this.dialogSlot = slot;
-    }
+    this.dialogSlot = slot;
+    this.dialogBottle = this.rackState?.bottles[slot] ?? null;
   }
 
   private closeSlot(message: string): void {
@@ -180,6 +189,8 @@ customElements.whenDefined("home-assistant").then(() => {
   customElements.define("wine-rack-bottle-form", WineRackBottleForm);
   customElements.define("wine-rack-previous-picker", WineRackPreviousPicker);
   customElements.define("wine-rack-slot-dialog", WineRackSlotDialog);
+  customElements.define("wine-rack-history", WineRackHistory);
+  customElements.define("wine-rack-history-dialog", WineRackHistoryDialog);
   customElements.define("wine-rack-card", WineRackCard);
 });
 

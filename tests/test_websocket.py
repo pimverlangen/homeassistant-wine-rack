@@ -88,6 +88,34 @@ async def test_add_bottle_slot_taken(
     assert state["bottles"]["C4"]["name"] == "Rioja"
 
 
+async def test_update_and_remove_with_stale_bottle_id_get_bottle_changed(
+    client: MockHAClientWebSocket,
+) -> None:
+    """A phone holding an old bottle id cannot change the bottle now in the slot."""
+    old = await send_command(
+        client, "wine_rack/add_bottle", slot="C4", bottle={"name": "Rioja"}
+    )
+    await send_command(client, "wine_rack/remove_bottle", slot="C4")
+    await send_command(
+        client, "wine_rack/add_bottle", slot="C4", bottle={"name": "Chablis"}
+    )
+    stale_id = old["result"]["id"]
+
+    edited = await send_command(
+        client,
+        "wine_rack/update_bottle",
+        slot="C4",
+        bottle_id=stale_id,
+        changes={"name": "Rioja"},
+    )
+    removed = await send_command(
+        client, "wine_rack/remove_bottle", slot="C4", bottle_id=stale_id
+    )
+
+    assert edited["error"]["code"] == "bottle_changed"
+    assert removed["error"]["code"] == "bottle_changed"
+
+
 async def test_remove_bottle_moves_to_history(client: MockHAClientWebSocket) -> None:
     """Removing a bottle returns its history entry and empties the slot."""
     await send_command(

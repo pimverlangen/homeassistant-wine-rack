@@ -51,6 +51,12 @@ class SlotEmpty(WineRackError):
     code = "slot_empty"
 
 
+class BottleChanged(WineRackError):
+    """The slot holds a different bottle than the one the caller saw."""
+
+    code = "bottle_changed"
+
+
 class EntryNotFound(WineRackError):
     """No history entry has this id."""
 
@@ -131,10 +137,10 @@ class WineRackStore:
 
     @callback
     def async_update_bottle(
-        self, slot: str, changes: dict[str, Any]
+        self, slot: str, changes: dict[str, Any], bottle_id: str | None = None
     ) -> tuple[Bottle, str | None]:
         """Change a bottle; also return its old photo id if the photo changed."""
-        old_bottle = self._get_bottle(slot)
+        old_bottle = self._get_bottle(slot, bottle_id)
         with invalid_field_on_error():
             validated = validate_bottle_fields(changes, partial=True)
         bottle = Bottle(**{**old_bottle, **validated})
@@ -144,10 +150,14 @@ class WineRackStore:
 
     @callback
     def async_remove_bottle(
-        self, slot: str, rating: int | None, tasting_note: str | None
+        self,
+        slot: str,
+        rating: int | None,
+        tasting_note: str | None,
+        bottle_id: str | None = None,
     ) -> HistoryEntry:
         """Take a bottle out of its slot and move it to the history."""
-        bottle = self._get_bottle(slot)
+        bottle = self._get_bottle(slot, bottle_id)
         with invalid_field_on_error():
             removal = validate_history_fields(
                 {"rating": rating, "tasting_note": tasting_note}
@@ -195,12 +205,20 @@ class WineRackStore:
         self._listeners.append(listener)
         return partial(self._listeners.remove, listener)
 
-    def _get_bottle(self, slot: str) -> Bottle:
-        """Return the bottle in the slot, or raise SlotEmpty."""
+    def _get_bottle(self, slot: str, bottle_id: str | None = None) -> Bottle:
+        """
+        Return the bottle in the slot, or raise SlotEmpty.
+
+        With `bottle_id`, raise BottleChanged when the slot holds another bottle.
+        """
         if slot not in self._bottles:
             msg = f"{slot} holds no bottle"
             raise SlotEmpty(msg)
-        return self._bottles[slot]
+        bottle = self._bottles[slot]
+        if bottle_id is not None and bottle["id"] != bottle_id:
+            msg = f"{slot} now holds a different bottle"
+            raise BottleChanged(msg)
+        return bottle
 
     def _find_history_entry(self, entry_id: str) -> tuple[int, HistoryEntry]:
         """Return the position and the history entry with this id."""

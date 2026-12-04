@@ -94,6 +94,7 @@ def websocket_add_bottle(
     {
         probatio.Required("type"): "wine_rack/update_bottle",
         probatio.Required("slot"): str,
+        probatio.Optional("bottle_id"): str,
         probatio.Required("changes"): dict,
     }
 )
@@ -107,7 +108,7 @@ async def websocket_update_bottle(
         return
     try:
         bottle, replaced_photo_id = store.async_update_bottle(
-            msg["slot"], msg["changes"]
+            msg["slot"], msg["changes"], msg.get("bottle_id")
         )
     except WineRackError as err:
         connection.send_error(msg["id"], err.code, str(err))
@@ -120,6 +121,7 @@ async def websocket_update_bottle(
     {
         probatio.Required("type"): "wine_rack/remove_bottle",
         probatio.Required("slot"): str,
+        probatio.Optional("bottle_id"): str,
         probatio.Optional("rating"): object,
         probatio.Optional("tasting_note"): object,
     }
@@ -134,7 +136,10 @@ def websocket_remove_bottle(
         return
     try:
         entry = store.async_remove_bottle(
-            msg["slot"], msg.get("rating"), msg.get("tasting_note")
+            msg["slot"],
+            msg.get("rating"),
+            msg.get("tasting_note"),
+            msg.get("bottle_id"),
         )
     except WineRackError as err:
         connection.send_error(msg["id"], err.code, str(err))

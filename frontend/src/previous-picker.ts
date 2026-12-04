@@ -3,6 +3,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import type { Bottle, LabelFields, RackState } from "./api";
+import { bottleTitle } from "./bottle-details";
 import { photoThumb } from "./photo-urls";
 import { buttonStyles, fieldStyles } from "./styles";
 
@@ -10,7 +11,7 @@ const SHOWN_MATCHES = 30;
 
 export type PreviousBottle = LabelFields & Pick<Bottle, "photo_id">;
 
-function matchesSearch(bottle: Bottle, query: string): boolean {
+export function matchesSearch(bottle: Bottle, query: string): boolean {
   const search = query.trim().toLowerCase();
   return (
     bottle.name.toLowerCase().includes(search) ||
@@ -64,7 +65,7 @@ export class WineRackPreviousPicker extends LitElement {
             <li>
               <button @click=${() => this.select(wine)}>
                 ${wine.photo_id ? photoThumb(this.hass, wine.photo_id) : html`<span class="thumb"></span>`}
-                <span>${wine.name}${wine.vintage ? ` ${wine.vintage}` : ""}</span>
+                <span>${bottleTitle(wine)}</span>
                 <span class="producer">${wine.producer ?? ""}</span>
               </button>
             </li>
