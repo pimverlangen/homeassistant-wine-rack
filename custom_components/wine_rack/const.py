@@ -1,5 +1,7 @@
 """Constants for the wine_rack integration."""
 
+from datetime import timedelta
+
 DOMAIN = "wine_rack"
 
 LEFT_COLUMNS = "ABCDE"
@@ -18,3 +20,11 @@ PHOTO_ID_PATTERN = r"^[0-9a-f]{32}\Z"
 STORAGE_KEY = DOMAIN
 STORAGE_VERSION = 1
 SAVE_DELAY = 10
+
+MEDIA_SUBDIR = DOMAIN
+THUMB_SUFFIX = "_thumb"
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+PHOTO_LONG_EDGE = 1600
+THUMB_LONG_EDGE = 256
+JPEG_QUALITY = 85
+UNREFERENCED_PHOTO_MAX_AGE = timedelta(hours=24)
