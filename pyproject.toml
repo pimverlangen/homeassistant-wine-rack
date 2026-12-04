@@ -9,6 +9,7 @@ lint = [
 ]
 dev = [
     { include-group = "lint" },
+    "home-assistant-frontend==20260930.5",
     "pytest-homeassistant-custom-component==0.13.375",
 ]
 

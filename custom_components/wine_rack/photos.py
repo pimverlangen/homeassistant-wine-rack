@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, BinaryIO
 
 from aiohttp import web
 from aiohttp.web_request import FileField
+from homeassistant.components import media_source
 from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.util import dt as dt_util
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -66,10 +67,22 @@ def photo_folder(hass: HomeAssistant) -> Path:
     return Path(hass.config.media_dirs["local"]) / MEDIA_SUBDIR
 
 
+def photo_filename(photo_id: str) -> str:
+    """Return the file name of a photo in the media folder."""
+    return f"{photo_id}.jpg"
+
+
 def photo_paths(hass: HomeAssistant, photo_id: str) -> tuple[Path, Path]:
     """Return the paths of a photo and of its thumbnail."""
     folder = photo_folder(hass)
-    return folder / f"{photo_id}.jpg", folder / f"{photo_id}{THUMB_SUFFIX}.jpg"
+    return folder / photo_filename(photo_id), folder / f"{photo_id}{THUMB_SUFFIX}.jpg"
+
+
+def photo_media_content_id(photo_id: str) -> str:
+    """Return the media source id of a photo in the local media folder."""
+    return media_source.generate_media_source_id(
+        media_source.DOMAIN, f"local/{MEDIA_SUBDIR}/{photo_filename(photo_id)}"
+    )
 
 
 def read_photo(source: BinaryIO) -> Image.Image:

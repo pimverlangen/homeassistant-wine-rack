@@ -1,12 +1,18 @@
 {
   "domain": "wine_rack",
   "name": "Wine rack",
+  "after_dependencies": [
+    "ai_task"
+  ],
   "codeowners": [
     "@pimverlangen"
   ],
   "config_flow": true,
   "dependencies": [
-    "http"
+    "frontend",
+    "http",
+    "media_source",
+    "websocket_api"
   ],
   "documentation": "https://github.com/pimverlangen/homeassistant-wine-rack",
   "iot_class": "local_push",
