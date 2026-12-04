@@ -17,8 +17,12 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
+"custom_components/wine_rack/store.py" = [
+    "N818",
+]
 "tests/**" = [
     "S101",
+    "PLR2004",
 ]
 
 [lint.flake8-pytest-style]
