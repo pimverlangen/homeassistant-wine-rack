@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.loader import async_get_integration
 
-from .const import DOMAIN, SIGNAL_RACK_CHANGED
+from .const import CARD_URL, DOMAIN, SIGNAL_RACK_CHANGED
 from .models import WineRackData
 from .photos import PhotoUploadView, async_cleanup_unreferenced_photos
 from .store import WineRackStore
@@ -26,9 +30,15 @@ PLATFORMS = [Platform.SENSOR]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the photo view and websocket commands once, not per entry reload."""
+    """Register the views, websocket commands and card once, not per entry reload."""
     hass.http.register_view(PhotoUploadView)
     async_register_websocket_commands(hass)
+    card_path = Path(__file__).parent / "frontend" / "wine-rack-card.js"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(CARD_URL, str(card_path))]
+    )
+    integration = await async_get_integration(hass, DOMAIN)
+    add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
     return True
 
 

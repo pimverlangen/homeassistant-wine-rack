@@ -12,3 +12,5 @@ coverage.xml
 
 config/*
 !config/configuration.yaml
+
+node_modules
