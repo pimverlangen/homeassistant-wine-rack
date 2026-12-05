@@ -1993,13 +1993,13 @@ var $ = class extends F {
 	}
 	renderRack(e) {
 		return E`
-      ${this.notice ? this.renderNotice(this.notice) : ""}
       <wine-rack-grid
         .hass=${this.hass}
         .bottles=${e.bottles}
         @slot-selected=${(e) => this.openSlot(e.detail.slot)}
         @bottle-moved=${(e) => this.moveSlot(e.detail.fromSlot, e.detail.toSlot)}
       ></wine-rack-grid>
+      ${this.notice ? this.renderNotice(this.notice) : ""}
       ${this.dialogSlot ? E`<wine-rack-slot-dialog
             .hass=${this.hass}
             .slot=${this.dialogSlot}
@@ -2089,12 +2089,16 @@ var $ = class extends F {
       text-align: center;
     }
     .notice {
+      position: sticky;
+      bottom: 0;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      margin: 0 0 8px;
+      margin: 8px 0 0;
+      padding: 4px 0;
       text-align: center;
+      background: var(--ha-card-background, var(--card-background-color));
     }
     .notice.info {
       color: var(--primary-text-color);
