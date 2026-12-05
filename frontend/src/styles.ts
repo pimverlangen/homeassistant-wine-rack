@@ -76,3 +76,45 @@ export const buttonStyles = css`
     padding: 0 12px;
   }
 `;
+
+export const listStyles = css`
+  ul {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li + li {
+    border-top: 1px solid var(--divider-color);
+  }
+  li button {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 0;
+    text-align: left;
+  }
+  img,
+  .thumb {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--secondary-background-color);
+  }
+  .text {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+  }
+  .title {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .message {
+    color: var(--secondary-text-color);
+    text-align: center;
+  }
+`;

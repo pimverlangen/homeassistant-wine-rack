@@ -64,12 +64,16 @@ export function tastingFields(
   `;
 }
 
+export function bottleMeta(bottle: Bottle): string {
+  return [bottle.producer, bottle.type && WINE_TYPE_LABELS[bottle.type], bottle.region].filter(Boolean).join(" · ");
+}
+
 export function bottleDetails(hass: HomeAssistant, bottle: Bottle) {
-  const meta = [bottle.producer, bottle.type && WINE_TYPE_LABELS[bottle.type], bottle.region].filter(Boolean);
+  const meta = bottleMeta(bottle);
   return html`
     ${bottle.photo_id ? photoThumb(hass, bottle.photo_id, "Label photo") : nothing}
     <h3>${bottleTitle(bottle)}</h3>
-    ${meta.length ? html`<p>${meta.join(" · ")}</p>` : nothing}
+    ${meta ? html`<p>${meta}</p>` : nothing}
     <p>Added ${formatDate(hass, bottle.added_at)}</p>
     ${bottle.notes ? html`<p>Notes: ${bottle.notes}</p>` : nothing}
   `;

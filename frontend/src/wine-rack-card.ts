@@ -8,6 +8,7 @@ import { WineRackBottleForm } from "./bottle-form";
 import { WineRackHistory, WineRackHistoryDialog } from "./history-view";
 import { WineRackPreviousPicker } from "./previous-picker";
 import { WineRackGrid } from "./rack-grid";
+import { WineRackList } from "./rack-list";
 import { RackSubscription } from "./rack-subscription";
 import { BOTTLE_CHANGED_MESSAGE, SLOT_TAKEN_MESSAGE, WineRackSlotDialog } from "./slot-dialog";
 
@@ -19,7 +20,7 @@ console.info(
   "color: white; font-weight: bold; background: dimgray",
 );
 
-type Tab = "rack" | "history";
+type Tab = "rack" | "list" | "history";
 
 const NOTICE_MS = 5000;
 
@@ -101,7 +102,7 @@ export class WineRackCard extends LitElement {
     return html`
       <div class="card">
         <div class="tabs" role="tablist">
-          ${this.renderTab("rack", "Rack")} ${this.renderTab("history", "History")}
+          ${this.renderTab("rack", "Rack")} ${this.renderTab("list", "List")} ${this.renderTab("history", "History")}
         </div>
         ${this.renderBody()}
       </div>
@@ -126,7 +127,11 @@ export class WineRackCard extends LitElement {
     if (this.tab === "history") {
       return html`<wine-rack-history .hass=${this.hass} .history=${this.rackState.history}></wine-rack-history>`;
     }
-    return this.renderRack(this.rackState);
+    return html`
+      ${this.tab === "list" ? this.renderList(this.rackState) : this.renderRack(this.rackState)}
+      ${this.notice ? this.renderNotice(this.notice) : ""}
+      ${this.renderSlotDialog(this.rackState)}
+    `;
   }
 
   private renderRack(rackState: RackState) {
@@ -134,20 +139,20 @@ export class WineRackCard extends LitElement {
       <wine-rack-grid
         .hass=${this.hass}
         .bottles=${rackState.bottles}
-        @slot-selected=${(event: CustomEvent<{ slot: string }>) => this.openSlot(event.detail.slot)}
+        @slot-selected=${this.onSlotSelected}
         @bottle-moved=${(event: CustomEvent<{ fromSlot: string; toSlot: string }>) =>
           this.moveSlot(event.detail.fromSlot, event.detail.toSlot)}
       ></wine-rack-grid>
-      ${this.notice ? this.renderNotice(this.notice) : ""}
-      ${this.dialogSlot
-        ? html`<wine-rack-slot-dialog
-            .hass=${this.hass}
-            .slot=${this.dialogSlot}
-            .bottle=${this.dialogBottle}
-            .rackState=${rackState}
-            @dialog-closed=${(event: CustomEvent<{ message: string }>) => this.closeSlot(event.detail.message)}
-          ></wine-rack-slot-dialog>`
-        : ""}
+    `;
+  }
+
+  private renderList(rackState: RackState) {
+    return html`
+      <wine-rack-list
+        .hass=${this.hass}
+        .bottles=${rackState.bottles}
+        @slot-selected=${this.onSlotSelected}
+      ></wine-rack-list>
     `;
   }
 
@@ -158,6 +163,25 @@ export class WineRackCard extends LitElement {
         ${notice.undo ? html`<button class="undo" @click=${this.undo}>Undo</button>` : nothing}
       </p>
     `;
+  }
+
+  private renderSlotDialog(rackState: RackState) {
+    if (!this.dialogSlot) {
+      return "";
+    }
+    return html`
+      <wine-rack-slot-dialog
+        .hass=${this.hass}
+        .slot=${this.dialogSlot}
+        .bottle=${this.dialogBottle}
+        .rackState=${rackState}
+        @dialog-closed=${(event: CustomEvent<{ message: string }>) => this.closeSlot(event.detail.message)}
+      ></wine-rack-slot-dialog>
+    `;
+  }
+
+  private onSlotSelected(event: CustomEvent<{ slot: string }>): void {
+    this.openSlot(event.detail.slot);
   }
 
   private openSlot(slot: string): void {
@@ -273,6 +297,7 @@ export class WineRackCard extends LitElement {
 // this module can run first; elements defined in the replaced registry stay unknown to Lovelace.
 customElements.whenDefined("home-assistant").then(() => {
   customElements.define("wine-rack-grid", WineRackGrid);
+  customElements.define("wine-rack-list", WineRackList);
   customElements.define("wine-rack-bottle-form", WineRackBottleForm);
   customElements.define("wine-rack-previous-picker", WineRackPreviousPicker);
   customElements.define("wine-rack-slot-dialog", WineRackSlotDialog);
