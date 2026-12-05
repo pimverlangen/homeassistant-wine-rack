@@ -28,6 +28,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, websocket_add_bottle)
     websocket_api.async_register_command(hass, websocket_update_bottle)
     websocket_api.async_register_command(hass, websocket_remove_bottle)
+    websocket_api.async_register_command(hass, websocket_move_bottle)
     websocket_api.async_register_command(hass, websocket_update_history_entry)
     websocket_api.async_register_command(hass, websocket_delete_history_entry)
     websocket_api.async_register_command(hass, websocket_read_label)
@@ -145,6 +146,36 @@ def websocket_remove_bottle(
         connection.send_error(msg["id"], err.code, str(err))
         return
     connection.send_result(msg["id"], entry)
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): "wine_rack/move_bottle",
+        probatio.Required("from_slot"): str,
+        probatio.Required("to_slot"): str,
+        probatio.Required("bottle_id"): str,
+        probatio.Required("target_bottle_id"): probatio.Maybe(str),
+    }
+)
+@callback
+def websocket_move_bottle(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Move a bottle to another slot, swapping it with a bottle already there."""
+    if (store := loaded_store(hass)) is None:
+        send_not_loaded(connection, msg["id"])
+        return
+    try:
+        store.async_move_bottle(
+            msg["from_slot"],
+            msg["to_slot"],
+            msg["bottle_id"],
+            msg["target_bottle_id"],
+        )
+    except WineRackError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command(

@@ -15,6 +15,7 @@ from custom_components.wine_rack.store import (
     EntryNotFound,
     InvalidField,
     InvalidSlot,
+    SlotEmpty,
     SlotTaken,
     WineRackStore,
 )
@@ -206,6 +207,75 @@ async def test_update_and_remove_refuse_a_bottle_that_changed(
     assert bottle["notes"] == "fresh"
     entry = store.async_remove_bottle("C4", 4, None, new["id"])
     assert entry["name"] == "Chablis"
+
+
+async def test_move_to_empty_slot(store: WineRackStore) -> None:
+    """A moved bottle keeps every field and leaves no history."""
+    bottle = store.async_add_bottle(
+        "C4", {"name": "Rioja Reserva", "added_at": "2026-03-12"}
+    )
+
+    store.async_move_bottle("C4", "F2", bottle["id"], None)
+
+    assert store.as_dict() == {"bottles": {"F2": bottle}, "history": []}
+
+
+async def test_move_onto_occupied_slot_swaps(store: WineRackStore) -> None:
+    """Dropping a bottle on another one makes them trade slots."""
+    rioja = store.async_add_bottle("C4", {"name": "Rioja Reserva"})
+    chablis = store.async_add_bottle("F2", {"name": "Chablis"})
+
+    store.async_move_bottle("C4", "F2", rioja["id"], chablis["id"])
+
+    assert store.as_dict()["bottles"] == {"C4": chablis, "F2": rioja}
+
+
+async def test_move_refuses_a_changed_bottle(store: WineRackStore) -> None:
+    """A move based on what another phone has since changed does nothing."""
+    rioja = store.async_add_bottle("C4", {"name": "Rioja Reserva"})
+    chablis = store.async_add_bottle("F2", {"name": "Chablis"})
+    rack_before = store.as_dict()
+
+    with pytest.raises(BottleChanged):
+        store.async_move_bottle("C4", "F2", chablis["id"], chablis["id"])
+    assert store.as_dict() == rack_before
+
+    with pytest.raises(SlotTaken):
+        store.async_move_bottle("C4", "F2", rioja["id"], None)
+    assert store.as_dict() == rack_before
+
+    with pytest.raises(BottleChanged):
+        store.async_move_bottle("C4", "F2", rioja["id"], rioja["id"])
+    assert store.as_dict() == rack_before
+
+    with pytest.raises(BottleChanged):
+        store.async_move_bottle("C4", "A1", rioja["id"], chablis["id"])
+    assert store.as_dict() == rack_before
+
+
+async def test_move_rejects_unknown_or_same_slot(store: WineRackStore) -> None:
+    """A bottle moves only to another slot of the rack, from a filled one."""
+    rioja = store.async_add_bottle("C4", {"name": "Rioja Reserva"})
+
+    for to_slot in ("K1", "A11", "C4"):
+        with pytest.raises(InvalidSlot):
+            store.async_move_bottle("C4", to_slot, rioja["id"], None)
+    with pytest.raises(SlotEmpty):
+        store.async_move_bottle("A1", "F2", rioja["id"], None)
+
+    assert store.as_dict()["bottles"] == {"C4": rioja}
+
+
+async def test_move_calls_listeners_once(store: WineRackStore) -> None:
+    """A swap is one change for the listeners."""
+    rioja = store.async_add_bottle("C4", {"name": "Rioja Reserva"})
+    chablis = store.async_add_bottle("F2", {"name": "Chablis"})
+    listener = Mock()
+    store.async_add_listener(listener)
+
+    store.async_move_bottle("C4", "F2", rioja["id"], chablis["id"])
+
+    assert listener.call_count == 1
 
 
 async def test_photo_referenced_by_bottle_and_history(store: WineRackStore) -> None:
