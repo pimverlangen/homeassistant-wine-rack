@@ -34,7 +34,7 @@ class WineRackError(HomeAssistantError):
 
 
 class InvalidSlot(WineRackError):
-    """The slot is not one of A1 to J10."""
+    """The slot is not one of A1 to J10, or a bottle would move to its own slot."""
 
     code = "invalid_slot"
 
@@ -171,6 +171,27 @@ class WineRackStore:
         return entry
 
     @callback
+    def async_move_bottle(
+        self,
+        from_slot: str,
+        to_slot: str,
+        bottle_id: str,
+        target_bottle_id: str | None,
+    ) -> None:
+        """Move a bottle to another slot; a bottle already there takes its place."""
+        if to_slot not in SLOT_IDS or to_slot == from_slot:
+            msg = f"{from_slot} cannot move to {to_slot}"
+            raise InvalidSlot(msg)
+        bottle = self._get_bottle(from_slot, bottle_id)
+        target = self._get_move_target(to_slot, target_bottle_id)
+        if target is None:
+            del self._bottles[from_slot]
+        else:
+            self._bottles[from_slot] = target
+        self._bottles[to_slot] = bottle
+        self._async_changed()
+
+    @callback
     def async_update_history_entry(
         self, entry_id: str, changes: dict[str, Any]
     ) -> tuple[HistoryEntry, str | None]:
@@ -219,6 +240,26 @@ class WineRackStore:
             msg = f"{slot} now holds a different bottle"
             raise BottleChanged(msg)
         return bottle
+
+    def _get_move_target(
+        self, to_slot: str, target_bottle_id: str | None
+    ) -> Bottle | None:
+        """
+        Return the bottle a move swaps with, or None when the slot is empty.
+
+        Raise SlotTaken when the caller saw the slot empty and it was filled since,
+        and BottleChanged when it no longer holds the bottle the caller saw.
+        """
+        to_slot_is_empty = to_slot not in self._bottles
+        if target_bottle_id is None:
+            if not to_slot_is_empty:
+                msg = f"{to_slot} already holds a bottle"
+                raise SlotTaken(msg)
+            return None
+        if to_slot_is_empty:
+            msg = f"{to_slot} no longer holds a bottle"
+            raise BottleChanged(msg)
+        return self._get_bottle(to_slot, target_bottle_id)
 
     def _find_history_entry(self, entry_id: str) -> tuple[int, HistoryEntry]:
         """Return the position and the history entry with this id."""

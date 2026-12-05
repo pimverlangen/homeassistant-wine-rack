@@ -1,15 +1,16 @@
 import type { HomeAssistant } from "custom-card-helpers";
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { state } from "lit/decorators.js";
 
-import type { Bottle, RackState } from "./api";
+import { moveBottle, type Bottle, type RackState, type WineRackError } from "./api";
+import { bottleTitle } from "./bottle-details";
 import { WineRackBottleForm } from "./bottle-form";
 import { WineRackHistory, WineRackHistoryDialog } from "./history-view";
 import { WineRackPreviousPicker } from "./previous-picker";
 import { WineRackGrid } from "./rack-grid";
 import { WineRackList } from "./rack-list";
 import { RackSubscription } from "./rack-subscription";
-import { WineRackSlotDialog } from "./slot-dialog";
+import { BOTTLE_CHANGED_MESSAGE, SLOT_TAKEN_MESSAGE, WineRackSlotDialog } from "./slot-dialog";
 
 const CARD_VERSION = new URL(import.meta.url).searchParams.get("v") ?? "unknown";
 
@@ -23,14 +24,31 @@ type Tab = "rack" | "list" | "history";
 
 const NOTICE_MS = 5000;
 
+interface Notice {
+  text: string;
+  tone: "info" | "error";
+  undo?: () => void;
+}
+
+function moveErrorMessage(error: WineRackError): string {
+  if (error.code === "slot_taken") {
+    return SLOT_TAKEN_MESSAGE;
+  }
+  if (error.code === "bottle_changed") {
+    return BOTTLE_CHANGED_MESSAGE;
+  }
+  return error.message;
+}
+
 export class WineRackCard extends LitElement {
   @state() private rackState?: RackState;
   @state() private tab: Tab = "rack";
   @state() private notLoaded = false;
   @state() private dialogSlot?: string;
   @state() private dialogBottle: Bottle | null = null;
-  @state() private notice = "";
+  @state() private notice?: Notice;
 
+  private noticeTimer?: ReturnType<typeof setTimeout>;
   private currentHass?: HomeAssistant;
   private readonly subscription = new RackSubscription(
     (state) => {
@@ -77,6 +95,7 @@ export class WineRackCard extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.subscription.stop();
+    clearTimeout(this.noticeTimer);
   }
 
   protected render() {
@@ -109,8 +128,8 @@ export class WineRackCard extends LitElement {
       return html`<wine-rack-history .hass=${this.hass} .history=${this.rackState.history}></wine-rack-history>`;
     }
     return html`
-      ${this.notice ? html`<p class="notice" role="status">${this.notice}</p>` : ""}
       ${this.tab === "list" ? this.renderList(this.rackState) : this.renderRack(this.rackState)}
+      ${this.notice ? this.renderNotice(this.notice) : ""}
       ${this.renderSlotDialog(this.rackState)}
     `;
   }
@@ -121,6 +140,8 @@ export class WineRackCard extends LitElement {
         .hass=${this.hass}
         .bottles=${rackState.bottles}
         @slot-selected=${this.onSlotSelected}
+        @bottle-moved=${(event: CustomEvent<{ fromSlot: string; toSlot: string }>) =>
+          this.moveSlot(event.detail.fromSlot, event.detail.toSlot)}
       ></wine-rack-grid>
     `;
   }
@@ -132,6 +153,15 @@ export class WineRackCard extends LitElement {
         .bottles=${rackState.bottles}
         @slot-selected=${this.onSlotSelected}
       ></wine-rack-list>
+    `;
+  }
+
+  private renderNotice(notice: Notice) {
+    return html`
+      <p class="notice ${notice.tone}" role="status">
+        ${notice.text}
+        ${notice.undo ? html`<button class="undo" @click=${this.undo}>Undo</button>` : nothing}
+      </p>
     `;
   }
 
@@ -161,10 +191,44 @@ export class WineRackCard extends LitElement {
 
   private closeSlot(message: string): void {
     this.dialogSlot = undefined;
-    this.notice = message;
     if (message) {
-      setTimeout(() => (this.notice = ""), NOTICE_MS);
+      this.showNotice({ text: message, tone: "error" });
+    } else {
+      this.clearNotice();
     }
+  }
+
+  private async moveSlot(fromSlot: string, toSlot: string): Promise<void> {
+    const bottle = this.rackState?.bottles[fromSlot];
+    if (!bottle) {
+      return;
+    }
+    const target = this.rackState?.bottles[toSlot] ?? null;
+    try {
+      await moveBottle(this.hass, fromSlot, toSlot, bottle.id, target?.id ?? null);
+    } catch (err) {
+      this.showNotice({ text: moveErrorMessage(err as WineRackError), tone: "error" });
+      return;
+    }
+    const text = target ? `Swapped ${fromSlot} and ${toSlot}` : `Moved ${bottleTitle(bottle)} to ${toSlot}`;
+    this.showNotice({ text, tone: "info", undo: () => this.moveSlot(toSlot, fromSlot) });
+  }
+
+  private undo(): void {
+    const undoMove = this.notice?.undo;
+    this.clearNotice();
+    undoMove?.();
+  }
+
+  private showNotice(notice: Notice): void {
+    clearTimeout(this.noticeTimer);
+    this.notice = notice;
+    this.noticeTimer = setTimeout(() => (this.notice = undefined), NOTICE_MS);
+  }
+
+  private clearNotice(): void {
+    clearTimeout(this.noticeTimer);
+    this.notice = undefined;
   }
 
   static styles = css`
@@ -199,9 +263,32 @@ export class WineRackCard extends LitElement {
       text-align: center;
     }
     .notice {
-      margin: 0 0 8px;
-      color: var(--error-color);
+      position: sticky;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 8px 0 0;
+      padding: 4px 0;
       text-align: center;
+      background: var(--ha-card-background, var(--card-background-color));
+    }
+    .notice.info {
+      color: var(--primary-text-color);
+    }
+    .notice.error {
+      color: var(--error-color);
+    }
+    .undo {
+      min-height: 44px;
+      padding: 0 12px;
+      border: none;
+      background: none;
+      color: var(--primary-color);
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
     }
   `;
 }

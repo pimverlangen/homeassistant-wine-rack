@@ -134,6 +134,89 @@ async def test_remove_bottle_moves_to_history(client: MockHAClientWebSocket) -> 
     assert again["error"]["code"] == "slot_empty"
 
 
+async def test_move_bottle_swaps_and_updates_subscription(
+    client: MockHAClientWebSocket,
+) -> None:
+    """A swap reaches subscribers as one event with both slots changed."""
+    rioja = await send_command(
+        client, "wine_rack/add_bottle", slot="C4", bottle={"name": "Rioja"}
+    )
+    chablis = await send_command(
+        client, "wine_rack/add_bottle", slot="F2", bottle={"name": "Chablis"}
+    )
+    await send_command(client, "wine_rack/subscribe")
+    await client.receive_json()
+
+    await client.send_json_auto_id(
+        {
+            "type": "wine_rack/move_bottle",
+            "from_slot": "C4",
+            "to_slot": "F2",
+            "bottle_id": rioja["result"]["id"],
+            "target_bottle_id": chablis["result"]["id"],
+        }
+    )
+
+    update_event = await client.receive_json()
+    moved = await client.receive_json()
+    assert update_event["event"]["bottles"] == {
+        "C4": chablis["result"],
+        "F2": rioja["result"],
+    }
+    assert moved["success"]
+    assert moved["result"] is None
+
+
+async def test_move_bottle_error_codes(client: MockHAClientWebSocket) -> None:
+    """Refused moves come back with the store's error codes."""
+    rioja = await send_command(
+        client, "wine_rack/add_bottle", slot="C4", bottle={"name": "Rioja"}
+    )
+    chablis = await send_command(
+        client, "wine_rack/add_bottle", slot="F2", bottle={"name": "Chablis"}
+    )
+    rioja_id = rioja["result"]["id"]
+    chablis_id = chablis["result"]["id"]
+
+    onto_filled_slot = await send_command(
+        client,
+        "wine_rack/move_bottle",
+        from_slot="C4",
+        to_slot="F2",
+        bottle_id=rioja_id,
+        target_bottle_id=None,
+    )
+    onto_changed_bottle = await send_command(
+        client,
+        "wine_rack/move_bottle",
+        from_slot="C4",
+        to_slot="F2",
+        bottle_id=rioja_id,
+        target_bottle_id=rioja_id,
+    )
+    unknown_slot = await send_command(
+        client,
+        "wine_rack/move_bottle",
+        from_slot="C4",
+        to_slot="K1",
+        bottle_id=rioja_id,
+        target_bottle_id=None,
+    )
+    from_empty_slot = await send_command(
+        client,
+        "wine_rack/move_bottle",
+        from_slot="A1",
+        to_slot="B1",
+        bottle_id=chablis_id,
+        target_bottle_id=None,
+    )
+
+    assert onto_filled_slot["error"]["code"] == "slot_taken"
+    assert onto_changed_bottle["error"]["code"] == "bottle_changed"
+    assert unknown_slot["error"]["code"] == "invalid_slot"
+    assert from_empty_slot["error"]["code"] == "slot_empty"
+
+
 async def test_update_bottle_new_photo_deletes_old_unreferenced_photo(
     hass: HomeAssistant, client: MockHAClientWebSocket
 ) -> None:

@@ -84,6 +84,22 @@ export function removeBottle(
   });
 }
 
+export function moveBottle(
+  hass: HomeAssistant,
+  fromSlot: string,
+  toSlot: string,
+  bottleId: string,
+  targetBottleId: string | null,
+): Promise<null> {
+  return hass.callWS({
+    type: "wine_rack/move_bottle",
+    from_slot: fromSlot,
+    to_slot: toSlot,
+    bottle_id: bottleId,
+    target_bottle_id: targetBottleId,
+  });
+}
+
 export function updateHistoryEntry(
   hass: HomeAssistant,
   entryId: string,

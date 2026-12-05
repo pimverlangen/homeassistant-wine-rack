@@ -19,8 +19,8 @@ import { photoThumb } from "./photo-urls";
 import type { PreviousBottle } from "./previous-picker";
 import { buttonStyles, dialogStyles, fieldStyles } from "./styles";
 
-const SLOT_TAKEN_MESSAGE = "This slot was just filled on another device";
-const BOTTLE_CHANGED_MESSAGE = "This bottle was just changed on another device";
+export const SLOT_TAKEN_MESSAGE = "This slot was just filled on another device";
+export const BOTTLE_CHANGED_MESSAGE = "This bottle was just changed on another device";
 const LABEL_NOT_READ_MESSAGE = "Couldn't read the label, fill it in yourself";
 const NO_AI_TASK_MESSAGE = "No AI service is set up to read labels, fill it in yourself";
 const LABEL_READ_TIMEOUT_MESSAGE = "Reading the label took too long, fill it in yourself";
