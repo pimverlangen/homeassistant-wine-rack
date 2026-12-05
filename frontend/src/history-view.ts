@@ -12,7 +12,7 @@ import {
 import { bottleDetails, bottleTitle, detailsStyles, formatDate, stars } from "./bottle-details";
 import { photoThumb } from "./photo-urls";
 import { matchesSearch } from "./previous-picker";
-import { buttonStyles, dialogStyles, fieldStyles } from "./styles";
+import { buttonStyles, dialogStyles, fieldStyles, listStyles } from "./styles";
 
 const SHOWN_ENTRIES = 50;
 
@@ -82,49 +82,11 @@ export class WineRackHistory extends LitElement {
   static styles = [
     fieldStyles,
     buttonStyles,
+    listStyles,
     css`
-      ul {
-        margin: 8px 0 0;
-        padding: 0;
-        list-style: none;
-      }
-      li + li {
-        border-top: 1px solid var(--divider-color);
-      }
-      li button {
-        display: flex;
-        gap: 12px;
-        width: 100%;
-        padding: 8px 0;
-        text-align: left;
-      }
-      img,
-      .thumb {
-        flex: none;
-        width: 48px;
-        height: 48px;
-        object-fit: cover;
-        border-radius: 6px;
-        background: var(--secondary-background-color);
-      }
-      .text {
-        display: grid;
-        flex: 1;
-        gap: 2px;
-        min-width: 0;
-      }
-      .title {
-        display: flex;
-        justify-content: space-between;
-        gap: 8px;
-      }
       .dates,
-      .note,
-      .message {
+      .note {
         color: var(--secondary-text-color);
-      }
-      .message {
-        text-align: center;
       }
     `,
   ];

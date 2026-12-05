@@ -6,7 +6,7 @@ import type { Bottle, WineType } from "./api";
 import { LEFT_COLUMNS, RIGHT_COLUMNS, ROWS, slotId } from "./layout";
 import { photoThumb } from "./photo-urls";
 
-const TYPE_COLORS: Record<WineType, string> = {
+export const TYPE_COLORS: Record<WineType, string> = {
   red: "--red-color",
   white: "--amber-color",
   rose: "--pink-color",
