@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import TYPE_CHECKING, Any
 
 import probatio
-from homeassistant.exceptions import HomeAssistantError
 
 from .const import LABEL_READ_TIMEOUT, WINE_TYPES
 from .models import BOTTLE_FIELDS
@@ -15,6 +15,8 @@ from .store import WineRackError
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+
+_LOGGER = logging.getLogger(__name__)
 
 ERROR_NO_AI_TASK = "no_ai_task"
 ERROR_TIMEOUT = "timeout"
@@ -37,16 +39,31 @@ LABEL_STRUCTURE = {
 class LabelReadError(WineRackError):
     """Reading the label failed; `code` is no_ai_task, timeout or failed."""
 
-    def __init__(self, code: str) -> None:
-        """Initialize with the error code the card shows a message for."""
-        super().__init__(code)
+    def __init__(self, code: str, message: str) -> None:
+        """Initialize with the code the card shows a message for, and why it failed."""
+        super().__init__(message)
         self.code = code
 
 
 async def async_read_label(hass: HomeAssistant, photo_id: str) -> dict[str, Any]:
     """Return the label fields the AI read from the photo, None where it read none."""
+    try:
+        data = await async_generate_label_data(hass, photo_id)
+    except LabelReadError as err:
+        _LOGGER.warning("Could not read the label (%s): %s", err.code, err)
+        raise
+    return {
+        field: label_field_value(field, data.get(field)) for field in LABEL_STRUCTURE
+    }
+
+
+async def async_generate_label_data(
+    hass: HomeAssistant, photo_id: str
+) -> dict[str, Any]:
+    """Return the data the AI Task answered for the label photo."""
     if not has_ai_task(hass):
-        raise LabelReadError(ERROR_NO_AI_TASK)
+        msg = "No AI Task entity is set up"
+        raise LabelReadError(ERROR_NO_AI_TASK, msg)
     try:
         async with asyncio.timeout(LABEL_READ_TIMEOUT):
             response = await hass.services.async_call(
@@ -67,16 +84,16 @@ async def async_read_label(hass: HomeAssistant, photo_id: str) -> dict[str, Any]
                 return_response=True,
             )
     except TimeoutError as err:
-        raise LabelReadError(ERROR_TIMEOUT) from err
-    except HomeAssistantError as err:
-        raise LabelReadError(ERROR_FAILED) from err
+        msg = f"No answer within {LABEL_READ_TIMEOUT} seconds"
+        raise LabelReadError(ERROR_TIMEOUT, msg) from err
+    except Exception as err:
+        raise LabelReadError(ERROR_FAILED, str(err)) from err
 
     data = response["data"]
     if not isinstance(data, dict):
-        raise LabelReadError(ERROR_FAILED)
-    return {
-        field: label_field_value(field, data.get(field)) for field in LABEL_STRUCTURE
-    }
+        msg = "The answer was not a set of label fields"
+        raise LabelReadError(ERROR_FAILED, msg)
+    return data
 
 
 def has_ai_task(hass: HomeAssistant) -> bool:
