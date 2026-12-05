@@ -1,14 +1,36 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { HomeAssistant } from "custom-card-helpers";
 
-import { uploadPhoto } from "./api";
+import { moveBottle, uploadPhoto } from "./api";
 
 function hassAnswering(response: Response): HomeAssistant {
   return { fetchWithAuth: async () => response } as unknown as HomeAssistant;
 }
 
+function fakeHass(): { hass: HomeAssistant; callWS: ReturnType<typeof vi.fn> } {
+  const callWS = vi.fn(async () => null);
+  return { hass: { callWS } as unknown as HomeAssistant, callWS };
+}
+
 const photo = new File(["jpeg"], "label.jpg", { type: "image/jpeg" });
+
+describe("moveBottle", () => {
+  it("sends both slots and the bottle ids the card saw", async () => {
+    const { hass, callWS } = fakeHass();
+
+    await moveBottle(hass, "C4", "F2", "rioja", null);
+
+    expect(callWS).toHaveBeenCalledTimes(1);
+    expect(callWS).toHaveBeenCalledWith({
+      type: "wine_rack/move_bottle",
+      from_slot: "C4",
+      to_slot: "F2",
+      bottle_id: "rioja",
+      target_bottle_id: null,
+    });
+  });
+});
 
 describe("uploadPhoto", () => {
   it("returns the photo id", async () => {
