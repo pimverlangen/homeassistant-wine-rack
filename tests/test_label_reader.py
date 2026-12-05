@@ -197,3 +197,30 @@ async def test_service_error(hass: HomeAssistant) -> None:
         await async_read_label(hass, PHOTO_ID)
 
     assert err.value.code == "failed"
+
+
+class ProviderClientError(Exception):
+    """Stand-in for an AI provider's own client error, such as google.genai's."""
+
+
+@pytest.mark.usefixtures("ai_task_entity")
+async def test_provider_error_fails_with_its_message(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A provider error that is not a HomeAssistantError fails with its message."""
+    provider_message = "402 RESOURCE_EXHAUSTED. Your prepayment credits are depleted."
+    mock_generate_data(hass, error=ProviderClientError(provider_message))
+
+    with pytest.raises(LabelReadError) as err:
+        await async_read_label(hass, PHOTO_ID)
+
+    assert err.value.code == "failed"
+    assert str(err.value) == provider_message
+    [record] = [
+        record
+        for record in caplog.records
+        if record.name == "custom_components.wine_rack.label_reader"
+    ]
+    assert record.levelname == "WARNING"
+    assert "failed" in record.getMessage()
+    assert provider_message in record.getMessage()

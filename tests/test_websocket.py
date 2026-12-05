@@ -305,16 +305,17 @@ async def test_invalid_input_error_codes(client: MockHAClientWebSocket) -> None:
 
 @pytest.mark.parametrize("code", ["no_ai_task", "timeout", "failed"])
 async def test_read_label_error_codes(client: MockHAClientWebSocket, code: str) -> None:
-    """Each label reading error code reaches the card."""
+    """Each label reading error code and its message reach the card."""
     with patch(
         "custom_components.wine_rack.websocket.async_read_label",
-        side_effect=LabelReadError(code),
+        side_effect=LabelReadError(code, "402 RESOURCE_EXHAUSTED"),
     ):
         reply = await send_command(
             client, "wine_rack/read_label", photo_id=OLD_PHOTO_ID
         )
 
     assert reply["error"]["code"] == code
+    assert reply["error"]["message"] == "402 RESOURCE_EXHAUSTED"
 
 
 async def test_read_label_returns_fields(client: MockHAClientWebSocket) -> None:

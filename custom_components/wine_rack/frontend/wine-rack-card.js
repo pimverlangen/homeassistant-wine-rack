@@ -1692,7 +1692,17 @@ var jt = 5e3, Mt = ["not_loaded", "unknown_command"], Nt = class {
 			}
 		}
 	}
-}, Pt = "This slot was just filled on another device", Z = "This bottle was just changed on another device", Ft = "Couldn't read the label, fill it in yourself", It = "This photo could not be used, fill it in yourself", Q = class extends F {
+}, Pt = "This slot was just filled on another device", Z = "This bottle was just changed on another device", Ft = "Couldn't read the label, fill it in yourself", It = "No AI service is set up to read labels, fill it in yourself", Lt = "Reading the label took too long, fill it in yourself", Rt = "This photo could not be used, fill it in yourself", zt = 100;
+function Bt(e) {
+	return e.code === "no_ai_task" ? It : e.code === "timeout" ? Lt : e.code === "failed" ? Vt(e.message) : Ft;
+}
+function Vt(e) {
+	return e ? `The AI service refused the request (${Ht(e)}), fill it in yourself` : "The AI service refused the request, fill it in yourself";
+}
+function Ht(e) {
+	return e.length <= zt ? e : `${e.slice(0, zt)}…`;
+}
+var Q = class extends F {
 	constructor(...e) {
 		super(...e), this.slot = "", this.bottle = null, this.step = "start", this.prefill = {}, this.photoId = null, this.reading = !1, this.uploading = !1, this.saving = !1, this.problem = "", this.rating = null, this.tastingNote = "";
 	}
@@ -1726,7 +1736,7 @@ var jt = 5e3, Mt = ["not_loaded", "unknown_command"], Nt = class {
 			try {
 				this.photoId = await He(this.hass, t);
 			} catch {
-				this.problem = It, this.reading = !1;
+				this.problem = Rt, this.reading = !1;
 				return;
 			} finally {
 				this.uploading = !1;
@@ -1741,7 +1751,7 @@ var jt = 5e3, Mt = ["not_loaded", "unknown_command"], Nt = class {
 			try {
 				this.photoId = await He(this.hass, t);
 			} catch {
-				this.problem = It;
+				this.problem = Rt;
 			} finally {
 				this.uploading = !1;
 			}
@@ -1751,8 +1761,8 @@ var jt = 5e3, Mt = ["not_loaded", "unknown_command"], Nt = class {
 		this.reading = !0;
 		try {
 			this.suggested = await Ve(this.hass, e);
-		} catch {
-			this.problem = Ft;
+		} catch (e) {
+			this.problem = Bt(e);
 		} finally {
 			this.reading = !1;
 		}
@@ -1932,10 +1942,10 @@ var jt = 5e3, Mt = ["not_loaded", "unknown_command"], Nt = class {
 };
 K([I()], Q.prototype, "slot", void 0), K([I({ attribute: !1 })], Q.prototype, "bottle", void 0), K([I({ attribute: !1 })], Q.prototype, "rackState", void 0), K([L()], Q.prototype, "step", void 0), K([L()], Q.prototype, "prefill", void 0), K([L()], Q.prototype, "photoId", void 0), K([L()], Q.prototype, "suggested", void 0), K([L()], Q.prototype, "reading", void 0), K([L()], Q.prototype, "uploading", void 0), K([L()], Q.prototype, "saving", void 0), K([L()], Q.prototype, "problem", void 0), K([L()], Q.prototype, "rating", void 0), K([L()], Q.prototype, "tastingNote", void 0), K([Me("dialog")], Q.prototype, "dialog", void 0);
 // src/wine-rack-card.ts
-var Lt = new URL(import.meta.url).searchParams.get("v") ?? "unknown";
-console.info(`%c  WINE-RACK-CARD \n%c  Version ${Lt}    `, "color: orange; font-weight: bold; background: black", "color: white; font-weight: bold; background: dimgray");
-var Rt = 5e3;
-function zt(e) {
+var Ut = new URL(import.meta.url).searchParams.get("v") ?? "unknown";
+console.info(`%c  WINE-RACK-CARD \n%c  Version ${Ut}    `, "color: orange; font-weight: bold; background: black", "color: white; font-weight: bold; background: dimgray");
+var Wt = 5e3;
+function Gt(e) {
 	return e.code === "slot_taken" ? Pt : e.code === "bottle_changed" ? Z : e.message;
 }
 var $ = class extends F {
@@ -2034,7 +2044,7 @@ var $ = class extends F {
 			await Re(this.hass, e, t, n.id, r?.id ?? null);
 		} catch (e) {
 			this.showNotice({
-				text: zt(e),
+				text: Gt(e),
 				tone: "error"
 			});
 			return;
@@ -2051,7 +2061,7 @@ var $ = class extends F {
 		this.clearNotice(), e?.();
 	}
 	showNotice(e) {
-		clearTimeout(this.noticeTimer), this.notice = e, this.noticeTimer = setTimeout(() => this.notice = void 0, Rt);
+		clearTimeout(this.noticeTimer), this.notice = e, this.noticeTimer = setTimeout(() => this.notice = void 0, Wt);
 	}
 	clearNotice() {
 		clearTimeout(this.noticeTimer), this.notice = void 0;

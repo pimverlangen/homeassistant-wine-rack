@@ -22,9 +22,39 @@ import { buttonStyles, dialogStyles, fieldStyles } from "./styles";
 export const SLOT_TAKEN_MESSAGE = "This slot was just filled on another device";
 export const BOTTLE_CHANGED_MESSAGE = "This bottle was just changed on another device";
 const LABEL_NOT_READ_MESSAGE = "Couldn't read the label, fill it in yourself";
+const NO_AI_TASK_MESSAGE = "No AI service is set up to read labels, fill it in yourself";
+const LABEL_READ_TIMEOUT_MESSAGE = "Reading the label took too long, fill it in yourself";
 const PHOTO_NOT_USED_MESSAGE = "This photo could not be used, fill it in yourself";
+const MAX_REFUSAL_REASON_LENGTH = 100;
 
 type Step = "start" | "previous" | "form" | "view" | "remove";
+
+export function labelReadMessage(error: WineRackError): string {
+  if (error.code === "no_ai_task") {
+    return NO_AI_TASK_MESSAGE;
+  }
+  if (error.code === "timeout") {
+    return LABEL_READ_TIMEOUT_MESSAGE;
+  }
+  if (error.code === "failed") {
+    return refusedMessage(error.message);
+  }
+  return LABEL_NOT_READ_MESSAGE;
+}
+
+function refusedMessage(reason: string): string {
+  if (!reason) {
+    return "The AI service refused the request, fill it in yourself";
+  }
+  return `The AI service refused the request (${shortenReason(reason)}), fill it in yourself`;
+}
+
+function shortenReason(reason: string): string {
+  if (reason.length <= MAX_REFUSAL_REASON_LENGTH) {
+    return reason;
+  }
+  return `${reason.slice(0, MAX_REFUSAL_REASON_LENGTH)}…`;
+}
 
 export class WineRackSlotDialog extends LitElement {
   hass!: HomeAssistant;
@@ -107,8 +137,8 @@ export class WineRackSlotDialog extends LitElement {
     this.reading = true;
     try {
       this.suggested = await readLabel(this.hass, photoId);
-    } catch {
-      this.problem = LABEL_NOT_READ_MESSAGE;
+    } catch (err) {
+      this.problem = labelReadMessage(err as WineRackError);
     } finally {
       this.reading = false;
     }
